@@ -4,8 +4,8 @@
     End-to-end data pipeline &mdash; SQL &bull; Python &bull; Bash &bull; Real Data
   </p>
   <p align="center">
-    <a href="https://github.com/amori27/data-analysis-portfolio/actions/workflows/ci.yml">
-      <img src="https://github.com/amori27/data-analysis-portfolio/actions/workflows/ci.yml/badge.svg" alt="CI">
+    <a href="https://github.com/amori27/data-analysis-toolkit/actions/workflows/ci.yml">
+      <img src="https://github.com/amori27/data-analysis-toolkit/actions/workflows/ci.yml/badge.svg" alt="CI">
     </a>
     <a href="https://python.org">
       <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python" alt="Python">
@@ -133,7 +133,7 @@ pip
 ### Step 1: Clone
 
 ```bash
-git clone https://github.com/amori27/data-analysis-portfolio.git
+git clone https://github.com/amori27/data-analysis-toolkit.git
 cd data-analysis-portfolio
 ```
 
