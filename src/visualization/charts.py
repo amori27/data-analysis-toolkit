@@ -16,12 +16,23 @@ LIGHT_TEXT = "#333333"
 def _save_plot(fig, output_dir: Path, name: str):
     fig.update_layout(
         template="plotly_white",
-        font=dict(family="Liberation Serif, serif", size=11, color=LIGHT_TEXT),
-        margin=dict(l=60, r=30, t=50, b=60),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", size=11, color="#333"),
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
+        margin=dict(l=50, r=20, t=40, b=50),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(size=10)),
+        hovermode="x unified",
+        hoverlabel=dict(bgcolor="#1a1a2e", font=dict(color="#fff", size=11)),
     )
+    fig.update_xaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font=dict(size=10))
+    fig.update_yaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font=dict(size=10))
     html_path = output_dir / f"{name}.html"
-    fig.write_html(str(html_path), include_plotlyjs="cdn")
+    fig.write_html(str(html_path), include_plotlyjs="cdn", config={
+        "displayModeBar": True,
+        "modeBarButtonsToRemove": ["lasso2d", "select2d", "autoScale2d"],
+        "displaylogo": False,
+        "responsive": True,
+    })
     logger.info(f"  Saved: {html_path}")
 
 
