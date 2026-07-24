@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src.database.connection import get_connection, DB_PATH
 from src.database.schema import FULL_SCHEMA
-from src.database.seed import download_covid_data, load_covid_data, seed_database
+from src.database.seed import download_covid_data, load_covid_data, load_parquet_data, seed_database
 from src.analyses.covid_analysis import (
     run_monthly_trends, run_top_countries, run_gdp_correlation,
 )
@@ -54,7 +54,18 @@ def cmd_initdb(args):
 def cmd_seed(args):
     conn = get_connection()
     data_dir = ROOT / "data"
-    seed_database(conn, data_dir)
+
+    if hasattr(args, "parquet") and args.parquet:
+        parquet_path = Path(args.parquet)
+        if parquet_path.exists():
+            load_parquet_data(conn, parquet_path)
+        else:
+            logger.error(f"Parquet file not found: {parquet_path}")
+            conn.close()
+            return
+    else:
+        seed_database(conn, data_dir)
+
     conn.close()
     print(f"Database seeded at {DB_PATH}")
 
@@ -484,6 +495,7 @@ Examples:
     p_init.set_defaults(func=cmd_initdb)
 
     p_seed = sub.add_parser("seed", help="Download data + seed database")
+    p_seed.add_argument("--parquet", "-p", help="Path to a Parquet file to load instead of downloading CSV")
     p_seed.set_defaults(func=cmd_seed)
 
     p_an = sub.add_parser("analyze", help="Run analysis (covid, sales, customers, or all)")

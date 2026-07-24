@@ -38,6 +38,9 @@ def load_covid_data(conn, csv_path: Path | None, chunk_size: int = 5000):
         logger.info("No COVID data to load")
         return
 
+    if csv_path.suffix.lower() == ".parquet":
+        return load_parquet_data(conn, csv_path, chunk_size)
+
     import sqlite3
     cursor = conn.cursor()
     total = 0
@@ -73,6 +76,39 @@ def load_covid_data(conn, csv_path: Path | None, chunk_size: int = 5000):
             conn.commit()
 
     logger.info(f"Loaded {total} COVID data rows")
+
+
+def load_parquet_data(conn, parquet_path: Path | None, chunk_size: int = 5000):
+    if parquet_path is None or not parquet_path.exists():
+        logger.info("No Parquet data to load")
+        return
+
+    import pandas as pd
+    cursor = conn.cursor()
+    total = 0
+
+    df = pd.read_parquet(parquet_path)
+    cols = list(df.columns)
+    placeholders = ",".join(["?"] * len(cols))
+    insert_sql = f"INSERT OR IGNORE INTO covid_data ({','.join(cols)}) VALUES ({placeholders})"
+
+    for start in range(0, len(df), chunk_size):
+        chunk = df.iloc[start : start + chunk_size]
+        batch = []
+        for _, row in chunk.iterrows():
+            vals = []
+            for c in cols:
+                v = row[c]
+                if pd.isna(v):
+                    vals.append(None)
+                else:
+                    vals.append(v.item() if hasattr(v, "item") else v)
+            batch.append(vals)
+        cursor.executemany(insert_sql, batch)
+        conn.commit()
+        total += len(batch)
+
+    logger.info(f"Loaded {total} Parquet data rows")
 
 
 def _generate_products() -> list[dict]:
@@ -233,8 +269,12 @@ def seed_database(conn, data_dir: Path | None = None):
 
     if data_dir:
         try:
+            parquet_path = data_dir / "raw" / "owid-covid-data.parquet"
             csv_path = download_covid_data(data_dir)
-            load_covid_data(conn, csv_path)
+            if parquet_path.exists():
+                load_parquet_data(conn, parquet_path)
+            else:
+                load_covid_data(conn, csv_path)
         except Exception as e:
             logger.warning(f"COVID data loading skipped: {e}")
 
