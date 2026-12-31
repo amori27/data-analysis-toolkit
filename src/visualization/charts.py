@@ -1,9 +1,8 @@
-import json
 import logging
 from pathlib import Path
 
-import plotly.graph_objects as go
 import plotly.express as px
+import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 logger = logging.getLogger(__name__)
@@ -16,16 +15,16 @@ LIGHT_TEXT = "#333333"
 def _save_plot(fig, output_dir: Path, name: str):
     fig.update_layout(
         template="plotly_white",
-        font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", size=11, color="#333"),
+        font={"family": "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", "size": 11, "color": "#333"},
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        margin=dict(l=50, r=20, t=40, b=50),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(size=10)),
+        margin={"l": 50, "r": 20, "t": 40, "b": 50},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1, "font": {"size": 10}},
         hovermode="x unified",
-        hoverlabel=dict(bgcolor="#1a1a2e", font=dict(color="#fff", size=11)),
+        hoverlabel={"bgcolor": "#1a1a2e", "font": {"color": "#fff", "size": 11}},
     )
-    fig.update_xaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font=dict(size=10))
-    fig.update_yaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font=dict(size=10))
+    fig.update_xaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font={"size": 10})
+    fig.update_yaxes(gridcolor="#f0f0f0", zerolinecolor="#e0e0e0", title_font={"size": 10})
     html_path = output_dir / f"{name}.html"
     fig.write_html(str(html_path), include_plotlyjs="cdn", config={
         "displayModeBar": True,
@@ -37,7 +36,7 @@ def _save_plot(fig, output_dir: Path, name: str):
 
 
 def plot_covid_monthly_trends(data: list[dict], output_dir: Path):
-    locations = sorted(set(d["location"] for d in data))
+    locations = sorted({d["location"] for d in data})
     fig = go.Figure()
 
     for i, loc in enumerate(locations):
@@ -46,7 +45,7 @@ def plot_covid_monthly_trends(data: list[dict], output_dir: Path):
         cases = [d["cases_moving_avg_3m"] for d in loc_data]
         fig.add_trace(go.Scatter(
             x=months, y=cases, mode="lines+markers",
-            name=loc, line=dict(width=2),
+            name=loc, line={"width": 2},
         ))
 
     fig.update_layout(
@@ -87,7 +86,7 @@ def plot_covid_top_countries(data: list[dict], output_dir: Path):
 
 
 def plot_covid_gdp(data: list[dict], output_dir: Path):
-    continents = sorted(set(d["continent"] for d in data if d["continent"]))
+    continents = sorted({d["continent"] for d in data if d["continent"]})
     color_map = {c: COLORS[i % len(COLORS)] for i, c in enumerate(continents)}
 
     fig = go.Figure()
@@ -100,8 +99,8 @@ def plot_covid_gdp(data: list[dict], output_dir: Path):
             text=[d["location"] for d in subset],
             textposition="top center",
             name=cont,
-            marker=dict(size=10, color=color_map[cont], opacity=0.7),
-            textfont=dict(size=8),
+            marker={"size": 10, "color": color_map[cont], "opacity": 0.7},
+            textfont={"size": 8},
         ))
 
     fig.update_layout(
@@ -169,8 +168,8 @@ def plot_category_performance(data: list[dict], output_dir: Path):
     fig.update_layout(
         title="Category Performance: Revenue vs Margin",
         xaxis_title="Category", yaxis_title="Revenue ($)",
-        yaxis2=dict(title="Margin %", overlaying="y", side="right"),
-        height=450, legend=dict(orientation="h", y=1.1),
+        yaxis2={"title": "Margin %", "overlaying": "y", "side": "right"},
+        height=450, legend={"orientation": "h", "y": 1.1},
     )
     _save_plot(fig, output_dir, "category_performance")
 
@@ -185,14 +184,14 @@ def plot_payment_methods(data: list[dict], output_dir: Path):
     fig.add_trace(go.Pie(
         labels=[d["payment_method"] for d in data],
         values=[d["total_revenue"] for d in data],
-        hole=0.3, marker=dict(colors=COLORS),
+        hole=0.3, marker={"colors": COLORS},
         textinfo="label+percent", name="Revenue",
     ), row=1, col=1)
 
     fig.add_trace(go.Pie(
         labels=[d["payment_method"] for d in data],
         values=[d["transaction_count"] for d in data],
-        hole=0.3, marker=dict(colors=COLORS),
+        hole=0.3, marker={"colors": COLORS},
         textinfo="label+percent", name="Transactions",
     ), row=1, col=2)
 
@@ -201,8 +200,8 @@ def plot_payment_methods(data: list[dict], output_dir: Path):
 
 
 def plot_cohort_retention(data: list[dict], output_dir: Path):
-    cohorts = sorted(set(d["cohort_month"] for d in data))
-    periods = sorted(set(d["period"] for d in data if d["period"] is not None))
+    cohorts = sorted({d["cohort_month"] for d in data})
+    periods = sorted({d["period"] for d in data if d["period"] is not None})
 
     pivot = {}
     for d in data:
@@ -219,7 +218,7 @@ def plot_cohort_retention(data: list[dict], output_dir: Path):
     fig = go.Figure(data=go.Heatmap(
         z=z, x=list(periods), y=list(cohorts),
         colorscale="Blues", texttemplate="%{z:.1f}%",
-        textfont=dict(size=9), hoverongaps=False,
+        textfont={"size": 9}, hoverongaps=False,
     ))
 
     fig.update_layout(

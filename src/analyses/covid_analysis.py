@@ -2,9 +2,9 @@ import logging
 
 from src.database.connection import execute_query
 from src.database.queries import (
+    COVID_GDP_CORRELATION,
     COVID_MONTHLY_TRENDS,
     COVID_TOP_COUNTRIES,
-    COVID_GDP_CORRELATION,
 )
 
 logger = logging.getLogger(__name__)

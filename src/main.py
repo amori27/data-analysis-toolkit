@@ -1,27 +1,45 @@
 import argparse
 import json
 import logging
+import sqlite3
 import sys
 from pathlib import Path
 
-from src.database.connection import get_connection, DB_PATH
-from src.database.schema import FULL_SCHEMA
-from src.database.seed import download_covid_data, load_covid_data, load_parquet_data, seed_database
 from src.analyses.covid_analysis import (
-    run_monthly_trends, run_top_countries, run_gdp_correlation,
-)
-from src.analyses.sales_analysis import (
-    run_revenue_trends, run_top_products, run_category_performance,
-    run_payment_analysis, run_country_distribution, run_cohort_analysis,
+    run_gdp_correlation,
+    run_monthly_trends,
+    run_top_countries,
 )
 from src.analyses.customer_analysis import (
-    run_clv_analysis, run_rfm_analysis,
+    run_clv_analysis,
+    run_rfm_analysis,
+)
+from src.analyses.sales_analysis import (
+    run_category_performance,
+    run_cohort_analysis,
+    run_country_distribution,
+    run_payment_analysis,
+    run_revenue_trends,
+    run_top_products,
+)
+from src.database.connection import DB_PATH, get_connection
+from src.database.schema import FULL_SCHEMA
+from src.database.seed import (
+    download_covid_data,
+    load_parquet_data,
+    seed_database,
 )
 from src.visualization.charts import (
-    plot_covid_monthly_trends, plot_covid_top_countries, plot_covid_gdp,
-    plot_revenue_trends, plot_top_products, plot_category_performance,
-    plot_payment_methods, plot_cohort_retention, plot_rfm_segments,
+    plot_category_performance,
+    plot_cohort_retention,
     plot_country_distribution,
+    plot_covid_gdp,
+    plot_covid_monthly_trends,
+    plot_covid_top_countries,
+    plot_payment_methods,
+    plot_revenue_trends,
+    plot_rfm_segments,
+    plot_top_products,
 )
 
 logging.basicConfig(
@@ -235,15 +253,11 @@ def _build_html_report(results: dict) -> str:
 
     chart_files = sorted(OUTPUT_DIR.glob("*.html"))
 
-    sections = {
+    sections: dict[str, dict] = {
         "covid": {"label": "COVID-19", "icon": "🦠", "charts": []},
         "sales": {"label": "Sales", "icon": "📊", "charts": []},
         "customers": {"label": "Customers", "icon": "👥", "charts": []},
     }
-
-    charts_nav = ""
-    charts_content = ""
-    chart_idx = 0
 
     for cf in chart_files:
         rel = "../" + cf.relative_to(ROOT).as_posix()
@@ -260,10 +274,6 @@ def _build_html_report(results: dict) -> str:
             key = "sales"
 
         sections[key]["charts"].append((name, rel))
-        active = "active" if chart_idx == 0 else ""
-        charts_nav += f'<button class="chart-tab {active}" data-chart="chart-{chart_idx}">{name}</button>\n'
-        charts_content += f'<div class="chart-panel {"active" if chart_idx == 0 else ""}" id="chart-{chart_idx}"><iframe src="{rel}" width="100%" height="520" frameborder="0"></iframe></div>\n'
-        chart_idx += 1
 
     summary_cards = ""
     card_icons = {
@@ -295,6 +305,14 @@ def _build_html_report(results: dict) -> str:
 
         section_panels += f'<div class="section-panel {"active" if sec_idx == 0 else ""}" id="section-{key}">{panel_charts}</div>\n'
         sec_idx += 1
+
+    nav_items = "\n".join(
+        f'<li class="{"active" if i == 0 else ""}" '
+        f"onclick=\"document.getElementById('section-{k}').scrollIntoView({{behavior:'smooth'}});\">"
+        f'{sec["icon"]} {sec["label"]}</li>'
+        for i, (k, sec) in enumerate(sections.items())
+        if sec["charts"]
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -414,16 +432,16 @@ def _build_html_report(results: dict) -> str:
     </div>
     <ul class="sidebar-nav">
       <li class="section-header">Navigation</li>
-      {chr(10).join(f'<li class="{"active" if i == 0 else ""}" onclick="document.getElementById(\'section-{k}\').scrollIntoView({{behavior:\'smooth\'}});">{sec["icon"]} {sec["label"]}</li>' for i, (k, sec) in enumerate(sections.items()) if sec["charts"])}
+      {nav_items}
       <li class="section-header">Info</li>
-      <li onclick="window.open(\'https://github.com/amori27/data-analysis-toolkit\',\'_blank\')">GitHub Repo</li>
+      <li onclick="window.open('https://github.com/amori27/data-analysis-toolkit','_blank')">GitHub Repo</li>
     </ul>
   </nav>
   <div class="main">
     <div class="topbar">
       <span class="topbar-title">Data Analysis Dashboard</span>
       <div class="topbar-controls">
-        <button class="theme-toggle" onclick="document.body.classList.toggle('dark')">🌓 Toggle Theme</button>
+        <button class="theme-toggle" onclick="document.body.classList.toggle('dark')">Toggle Theme</button>
       </div>
     </div>
     <div class="content">
@@ -467,7 +485,7 @@ def cmd_query(args):
                     print(dict(row))
             else:
                 print("(no results)")
-        except Exception as e:
+        except sqlite3.Error as e:
             print(f"Error: {e}")
 
 

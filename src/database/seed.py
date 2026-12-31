@@ -1,10 +1,12 @@
 import csv
 import logging
 import random
+import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-from src.database.connection import get_connection, execute_script
+from src.database.connection import execute_script
 from src.database.schema import FULL_SCHEMA
 
 logger = logging.getLogger(__name__)
@@ -27,7 +29,7 @@ def download_covid_data(data_dir: Path) -> Path | None:
         urllib.request.urlretrieve(url, dest)
         logger.info(f"Downloaded to {dest} ({dest.stat().st_size / 1e6:.1f} MB)")
         return dest
-    except Exception as e:
+    except (OSError, ValueError) as e:
         logger.warning(f"Could not download COVID data: {e}")
         logger.info("Continuing with generated business data only")
         return None
@@ -41,19 +43,18 @@ def load_covid_data(conn, csv_path: Path | None, chunk_size: int = 5000):
     if csv_path.suffix.lower() == ".parquet":
         return load_parquet_data(conn, csv_path, chunk_size)
 
-    import sqlite3
     cursor = conn.cursor()
     total = 0
 
     with open(csv_path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        cols = reader.fieldnames
+        cols = list(reader.fieldnames or [])
         placeholders = ",".join(["?"] * len(cols))
         insert_sql = f"INSERT OR IGNORE INTO covid_data ({','.join(cols)}) VALUES ({placeholders})"
 
         batch = []
         for row in reader:
-            vals = []
+            vals: list[float | str | None] = []
             for c in cols:
                 v = row.get(c, "")
                 if v == "":
@@ -96,7 +97,7 @@ def load_parquet_data(conn, parquet_path: Path | None, chunk_size: int = 5000):
         chunk = df.iloc[start : start + chunk_size]
         batch = []
         for _, row in chunk.iterrows():
-            vals = []
+            vals: list[float | str | None] = []
             for c in cols:
                 v = row[c]
                 if pd.isna(v):
@@ -112,7 +113,7 @@ def load_parquet_data(conn, parquet_path: Path | None, chunk_size: int = 5000):
 
 
 def _generate_products() -> list[dict]:
-    categories = {
+    categories: dict[str, dict[str, Any]] = {
         "Electronics": {
             "subcategories": ["Laptops", "Smartphones", "Accessories", "Audio", "Cameras"],
             "price_range": (15.99, 2499.99),
@@ -233,7 +234,7 @@ def _generate_sales(products: list[dict], customers: list[dict], count: int = 10
     active_products = [p for p in products if p["is_active"]]
 
     sales = []
-    base_date = datetime(2024, 1, 1)
+    datetime(2024, 1, 1)
 
     for sid in range(1, count + 1):
         customer = random.choice(active_customers)
@@ -273,9 +274,9 @@ def seed_database(conn, data_dir: Path | None = None):
             csv_path = download_covid_data(data_dir)
             if parquet_path.exists():
                 load_parquet_data(conn, parquet_path)
-            else:
+            elif csv_path is not None:
                 load_covid_data(conn, csv_path)
-        except Exception as e:
+        except (OSError, ValueError, sqlite3.Error) as e:
             logger.warning(f"COVID data loading skipped: {e}")
 
     logger.info("Generating products...")

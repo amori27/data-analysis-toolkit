@@ -1,17 +1,17 @@
 import pytest
 
 from src.database.connection import get_connection
-from src.database.schema import FULL_SCHEMA
 from src.database.queries import (
+    CATEGORY_PERFORMANCE,
+    COVID_GDP_CORRELATION,
     COVID_MONTHLY_TRENDS,
     COVID_TOP_COUNTRIES,
-    COVID_GDP_CORRELATION,
-    SALES_REVENUE_TRENDS,
-    TOP_PRODUCTS,
-    CATEGORY_PERFORMANCE,
     PAYMENT_METHOD_ANALYSIS,
     RFM_ANALYSIS,
+    SALES_REVENUE_TRENDS,
+    TOP_PRODUCTS,
 )
+from src.database.schema import FULL_SCHEMA
 
 
 @pytest.fixture
@@ -40,8 +40,9 @@ def test_revenue_trends_query(db):
     rows = db.execute(SALES_REVENUE_TRENDS).fetchall()
     assert len(rows) > 0
     first = rows[0]
-    assert "month" in first.keys()
-    assert "revenue" in first.keys()
+    columns = first.keys()
+    assert "month" in columns
+    assert "revenue" in columns
 
 
 def test_top_products_query(db):
@@ -66,7 +67,7 @@ def test_payment_analysis_query(db):
 def test_rfm_segmentation(db):
     rows = db.execute(RFM_ANALYSIS).fetchall()
     assert len(rows) > 0
-    segments = [r["rfm_segment"] for r in rows]
+    assert all(r["rfm_segment"] for r in rows)
     total_customers = sum(r["customer_count"] for r in rows)
     assert total_customers == 3
 
