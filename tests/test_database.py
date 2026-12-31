@@ -1,6 +1,7 @@
+
+import sqlite3
+
 import pytest
-import tempfile
-from pathlib import Path
 
 from src.database.connection import get_connection
 from src.database.schema import FULL_SCHEMA
@@ -47,7 +48,7 @@ def test_customer_insert(db):
 
 
 def test_sales_foreign_key(db):
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.IntegrityError):
         db.execute("INSERT INTO sales (sale_id, customer_id, product_id) VALUES (1, 999, 999)")
         db.commit()
 

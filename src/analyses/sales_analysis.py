@@ -2,12 +2,12 @@ import logging
 
 from src.database.connection import execute_query
 from src.database.queries import (
+    CATEGORY_PERFORMANCE,
+    COHORT_ANALYSIS,
+    COUNTRY_DISTRIBUTION,
+    PAYMENT_METHOD_ANALYSIS,
     SALES_REVENUE_TRENDS,
     TOP_PRODUCTS,
-    CATEGORY_PERFORMANCE,
-    PAYMENT_METHOD_ANALYSIS,
-    COUNTRY_DISTRIBUTION,
-    COHORT_ANALYSIS,
 )
 
 logger = logging.getLogger(__name__)
